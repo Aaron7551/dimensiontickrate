@@ -1,6 +1,6 @@
 # Dimension Tickrate
 
-NeoForge 1.21.1 server-side mod that stores and applies independent full-tick intervals per dimension.
+NeoForge 1.21.1 server-side mod that stores and applies independent target TPS values per dimension.
 
 ## Installation
 
@@ -23,18 +23,22 @@ Examples:
 
 ```mcfunction
 /tickrate set minecraft:overworld 20
-/tickrate set ad_astra:moon 40
+/tickrate set ad_astra:moon 5
 /tickrate set ad_astra:mars 10
 ```
 
-`value` is clamped by Brigadier to `1..1000`. Unconfigured dimensions tick normally and are not throttled.
+`value` is the target TPS for that dimension and is clamped by Brigadier to `1..20`. `20` is vanilla speed, `10` is half speed, and `5` is quarter speed. Unconfigured dimensions tick normally and are not throttled.
 
 ## Behavior
 
-The mod keeps a separate attempted-tick counter for every configured `ResourceKey<Level>`. Unconfigured dimensions are ignored by the Mixin and run exactly as vanilla. A configured dimension only runs a full `ServerLevel.tick` when:
+The mod keeps separate tick counters for every configured `ResourceKey<Level>`. Unconfigured dimensions are ignored by the Mixin and run exactly as vanilla. A configured dimension uses a small credit accumulator to run full `ServerLevel.tick` calls at the requested average TPS:
 
 ```java
-dimensionAttemptedTicks % tickrate == 0
+tickCredits += targetTps
+if (tickCredits >= 20) {
+    tickCredits -= 20
+    runFullDimensionTick()
+}
 ```
 
 Skipped dimension ticks cancel the full `ServerLevel.tick` call via Mixin, which throttles normal block, fluid, entity, and player processing for that dimension only. Players in skipped dimensions are ticked at a small keepalive interval so they are not left completely inert between full dimension ticks.

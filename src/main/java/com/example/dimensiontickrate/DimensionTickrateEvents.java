@@ -13,7 +13,7 @@ public final class DimensionTickrateEvents {
 
     @SubscribeEvent
     public void onServerStarted(ServerStartedEvent event) {
-        DimensionTickrateMod.LOGGER.info("Dimension Tickrate loaded. Default per-dimension tickrate is {}.", TickrateManager.DEFAULT_TICKRATE);
+        DimensionTickrateMod.LOGGER.info("Dimension Tickrate loaded. Unconfigured dimensions use vanilla {} TPS.", TickrateManager.DEFAULT_TPS);
         TickrateManager.get(event.getServer()).logConfiguredTickrates();
     }
 

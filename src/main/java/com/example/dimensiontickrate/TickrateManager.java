@@ -12,15 +12,16 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class TickrateManager {
-    public static final int DEFAULT_TICKRATE = 20;
-    public static final int MIN_TICKRATE = 1;
-    public static final int MAX_TICKRATE = 1000;
+    public static final int DEFAULT_TPS = 20;
+    public static final int MIN_TPS = 1;
+    public static final int MAX_TPS = 20;
     private static final int PLAYER_KEEPALIVE_TICK_INTERVAL = 5;
 
     private static final Map<MinecraftServer, TickrateManager> MANAGERS = new ConcurrentHashMap<>();
 
     private final MinecraftServer server;
     private final Map<ResourceKey<Level>, Long> attemptedTicks = new HashMap<>();
+    private final Map<ResourceKey<Level>, Integer> tickCredits = new HashMap<>();
     private DimensionTickrateSavedData savedData;
 
     private TickrateManager(MinecraftServer server) {
@@ -45,9 +46,9 @@ public final class TickrateManager {
         get(level.getServer()).tickPlayersIfNeeded(level);
     }
 
-    public int getTickrate(ResourceKey<Level> dimension) {
+    public int getTps(ResourceKey<Level> dimension) {
         Integer configured = ensureSavedData().tickrates().get(dimension);
-        return configured == null ? DEFAULT_TICKRATE : configured;
+        return configured == null ? DEFAULT_TPS : configured;
     }
 
     public boolean hasConfiguredTickrate(ResourceKey<Level> dimension) {
@@ -58,12 +59,12 @@ public final class TickrateManager {
         return Collections.unmodifiableMap(ensureSavedData().tickrates());
     }
 
-    public void setTickrate(ResourceKey<Level> dimension, int value) {
-        validateTickrate(value);
+    public void setTickrate(ResourceKey<Level> dimension, int tps) {
+        validateTps(tps);
         DimensionTickrateSavedData data = ensureSavedData();
-        data.tickrates().put(dimension, value);
+        data.tickrates().put(dimension, tps);
         data.setDirty();
-        DimensionTickrateMod.LOGGER.info("Set tickrate for {} to {}.", dimension.location(), value);
+        DimensionTickrateMod.LOGGER.info("Set tickrate for {} to {} TPS.", dimension.location(), tps);
     }
 
     public void resetTickrate(ResourceKey<Level> dimension) {
@@ -71,17 +72,18 @@ public final class TickrateManager {
         data.tickrates().remove(dimension);
         data.setDirty();
         attemptedTicks.remove(dimension);
-        DimensionTickrateMod.LOGGER.info("Reset tickrate for {} to default {}.", dimension.location(), DEFAULT_TICKRATE);
+        tickCredits.remove(dimension);
+        DimensionTickrateMod.LOGGER.info("Reset tickrate for {} to default {} TPS.", dimension.location(), DEFAULT_TPS);
     }
 
     public void logConfiguredTickrates() {
         Map<ResourceKey<Level>, Integer> tickrates = ensureSavedData().tickrates();
         if (tickrates.isEmpty()) {
-            DimensionTickrateMod.LOGGER.info("No dimension tickrates configured. All dimensions use {}.", DEFAULT_TICKRATE);
+            DimensionTickrateMod.LOGGER.info("No dimension tickrates configured. All dimensions use vanilla {} TPS.", DEFAULT_TPS);
             return;
         }
 
-        tickrates.forEach((dimension, value) -> DimensionTickrateMod.LOGGER.info("Configured tickrate: {} = {}", dimension.location(), value));
+        tickrates.forEach((dimension, value) -> DimensionTickrateMod.LOGGER.info("Configured tickrate: {} = {} TPS", dimension.location(), value));
     }
 
     private boolean shouldSkip(ServerLevel level) {
@@ -90,21 +92,26 @@ public final class TickrateManager {
             return false;
         }
 
-        int tickrate = getTickrate(dimension);
-        validateTickrate(tickrate);
+        int tps = getTps(dimension);
+        validateTps(tps);
 
-        if (tickrate <= 1) {
+        if (tps >= DEFAULT_TPS) {
             return false;
         }
 
-        long attempted = attemptedTicks.merge(dimension, 1L, Long::sum);
-        return attempted % tickrate != 0L;
+        attemptedTicks.merge(dimension, 1L, Long::sum);
+        int credits = tickCredits.merge(dimension, tps, Integer::sum);
+        if (credits >= DEFAULT_TPS) {
+            tickCredits.put(dimension, credits - DEFAULT_TPS);
+            return false;
+        }
+        return true;
     }
 
     private void tickPlayersIfNeeded(ServerLevel level) {
         long attempted = attemptedTicks.getOrDefault(level.dimension(), 0L);
-        int tickrate = getTickrate(level.dimension());
-        int interval = Math.min(tickrate, PLAYER_KEEPALIVE_TICK_INTERVAL);
+        int tps = getTps(level.dimension());
+        int interval = Math.min(keepaliveIntervalForTps(tps), PLAYER_KEEPALIVE_TICK_INTERVAL);
         if (interval <= 1 || attempted % interval != 0L) {
             return;
         }
@@ -123,9 +130,20 @@ public final class TickrateManager {
         return savedData;
     }
 
-    private static void validateTickrate(int value) {
-        if (value < MIN_TICKRATE || value > MAX_TICKRATE) {
-            throw new IllegalArgumentException("Tickrate must be between " + MIN_TICKRATE + " and " + MAX_TICKRATE + ".");
+    public static int migrateLegacyIntervalToTps(int value) {
+        if (value >= MIN_TPS && value <= MAX_TPS) {
+            return value;
+        }
+        return Math.max(MIN_TPS, Math.min(MAX_TPS, DEFAULT_TPS / Math.max(1, value)));
+    }
+
+    private static int keepaliveIntervalForTps(int tps) {
+        return Math.max(1, Math.round((float) DEFAULT_TPS / tps));
+    }
+
+    private static void validateTps(int value) {
+        if (value < MIN_TPS || value > MAX_TPS) {
+            throw new IllegalArgumentException("Tickrate must be between " + MIN_TPS + " and " + MAX_TPS + " TPS.");
         }
     }
 }

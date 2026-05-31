@@ -36,8 +36,8 @@ public final class DimensionTickrateSavedData extends SavedData {
         for (String key : tickrateTag.getAllKeys()) {
             ResourceLocation location = ResourceLocation.tryParse(key);
             int value = tickrateTag.getInt(key);
-            if (location != null && value >= TickrateManager.MIN_TICKRATE && value <= TickrateManager.MAX_TICKRATE) {
-                data.tickrates.put(ResourceKey.create(Registries.DIMENSION, location), value);
+            if (location != null && value >= 1) {
+                data.tickrates.put(ResourceKey.create(Registries.DIMENSION, location), TickrateManager.migrateLegacyIntervalToTps(value));
             }
         }
 

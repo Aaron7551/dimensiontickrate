@@ -35,7 +35,7 @@ public final class TickrateCommands {
                 .then(Commands.literal("set")
                         .then(Commands.argument("dimension", ResourceLocationArgument.id())
                                 .suggests(TickrateCommands::suggestDimensions)
-                                .then(Commands.argument("value", IntegerArgumentType.integer(TickrateManager.MIN_TICKRATE, TickrateManager.MAX_TICKRATE))
+                                .then(Commands.argument("value", IntegerArgumentType.integer(TickrateManager.MIN_TPS, TickrateManager.MAX_TPS))
                                         .executes(TickrateCommands::setTickrate))))
                 .then(Commands.literal("get")
                         .then(Commands.argument("dimension", ResourceLocationArgument.id())
@@ -51,15 +51,15 @@ public final class TickrateCommands {
 
     private static int setTickrate(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ResourceKey<Level> dimension = parseExistingDimension(context);
-        int value = IntegerArgumentType.getInteger(context, "value");
-        TickrateManager.get(context.getSource().getServer()).setTickrate(dimension, value);
-        context.getSource().sendSuccess(() -> Component.translatable("dimensiontickrate.command.set", dimension.location().toString(), value), true);
-        return value;
+        int tps = IntegerArgumentType.getInteger(context, "value");
+        TickrateManager.get(context.getSource().getServer()).setTickrate(dimension, tps);
+        context.getSource().sendSuccess(() -> Component.translatable("dimensiontickrate.command.set", dimension.location().toString(), tps), true);
+        return tps;
     }
 
     private static int getTickrate(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ResourceKey<Level> dimension = parseExistingDimension(context);
-        int value = TickrateManager.get(context.getSource().getServer()).getTickrate(dimension);
+        int value = TickrateManager.get(context.getSource().getServer()).getTps(dimension);
         context.getSource().sendSuccess(() -> Component.translatable("dimensiontickrate.command.get", dimension.location().toString(), value), false);
         return value;
     }
