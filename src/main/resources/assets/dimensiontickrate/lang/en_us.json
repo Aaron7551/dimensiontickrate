@@ -1,0 +1,9 @@
+{
+  "dimensiontickrate.command.set": "Set %s tickrate to %s.",
+  "dimensiontickrate.command.get": "%s tickrate is %s.",
+  "dimensiontickrate.command.reset": "Reset %s tickrate to the default value.",
+  "dimensiontickrate.command.list.empty": "No dimension tickrates configured. Unconfigured dimensions tick normally.",
+  "dimensiontickrate.command.list.entry": "%s = %s",
+  "dimensiontickrate.command.invalid_dimension": "Unknown dimension: %s",
+  "dimensiontickrate.command.invalid_tickrate": "Tickrate must be between 1 and 1000."
+}
