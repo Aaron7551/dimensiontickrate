@@ -53,6 +53,12 @@ Settings are saved in world persistent data under the overworld data storage and
 
 The built jar is written to `build/libs/`.
 
+## Download
+
+The latest built jar committed with this repository is available at:
+
+`release/dimensiontickrate-1.0.0.jar`
+
 ## License
 
 MIT. The original NeoForge MDK template license is kept in `TEMPLATE_LICENSE.txt`.
